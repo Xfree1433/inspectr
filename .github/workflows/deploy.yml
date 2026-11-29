@@ -2,20 +2,120 @@ name: Deploy
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one instead of racing it.
+concurrency:
+  group: deploy-inspectr
+  cancel-in-progress: false
+
+env:
+  HOST_DIR: /opt/pf9-apps/inspectr
+  SERVICE: inspectr
+  PORT: "3005"
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
-      - name: Deploy to pf9-apps
-        uses: appleboy/ssh-action@v1
+      - uses: actions/checkout@v4
+
+      # GitHub's cloud runners can't reach the server's SSH port from the internet.
+      # Join the tailnet for this run only (ephemeral node tagged tag:ci), then SSH over Tailscale.
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v3
         with:
-          host: ${{ secrets.PF9_APPS_HOST }}
-          username: ${{ secrets.PF9_APPS_USER }}
-          key: ${{ secrets.PF9_APPS_SSH_KEY }}
-          script: |
-            cd /opt/pf9-apps/inspectr
-            git pull origin main
-            cd /opt/pf9-apps
-            docker compose build inspectr
-            docker compose up -d inspectr
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Set up SSH to pf9-2
+        env:
+          PF9_APPS_HOST: ${{ secrets.PF9_APPS_HOST }}
+          PF9_APPS_USER: ${{ secrets.PF9_APPS_USER }}
+          PF9_APPS_SSH_KEY: ${{ secrets.PF9_APPS_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$PF9_APPS_SSH_KEY" > ~/.ssh/pf9_deploy
+          chmod 600 ~/.ssh/pf9_deploy
+          cat > ~/.ssh/config <<EOF
+          Host pf9
+            HostName $PF9_APPS_HOST
+            User $PF9_APPS_USER
+            IdentityFile ~/.ssh/pf9_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking accept-new
+            ServerAliveInterval 30
+          EOF
+          ssh pf9 true
+
+      # The server can't pull private repos from GitHub, so copy the checked-out code
+      # instead. Excludes mirror pf9-deploy: build output, local databases and Mac-only
+      # files are never sent, and server-only files (.env, .dbpw, rollback copy) are
+      # never overwritten or deleted.
+      - name: Copy code to pf9-2
+        run: |
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='node_modules/' \
+            --exclude='.next/' \
+            --exclude='dist/' \
+            --exclude='src/generated/' \
+            --exclude='tsconfig.tsbuildinfo' \
+            --exclude='/mobile/' \
+            --exclude='/floorplan/' \
+            --exclude='/CLAUDE.local.md' \
+            --exclude='*.db' \
+            --exclude='*.db-wal' \
+            --exclude='*.db-shm' \
+            --exclude='*.db-journal' \
+            --exclude='*.sqlite' \
+            --exclude='*.sqlite3' \
+            --exclude='*.sqlite-wal' \
+            --exclude='*.sqlite-shm' \
+            --exclude='.env' \
+            --exclude='.dbpw' \
+            --exclude='.pf9-rollback/' \
+            ./ "pf9:$HOST_DIR/"
+          ssh pf9 "mkdir -p $HOST_DIR/public && touch $HOST_DIR/public/.gitkeep"
+
+      # Rebuild every compose service that builds from this folder (not just the main one),
+      # the same way pf9-deploy does. The build runs detached on the server so a dropped
+      # SSH connection can't leave a half-reported deploy; we poll its result.
+      - name: Build and restart
+        run: |
+          ssh pf9 bash -s -- "$HOST_DIR" "$SERVICE" <<'EOF'
+          set -euo pipefail
+          ctx="$1"; primary="$2"; cd /opt/pf9-apps
+          svcs=$(docker compose config --format json 2>/dev/null | python3 -c '
+          import json,sys,os
+          d=json.load(sys.stdin); t=os.path.realpath(sys.argv[1])
+          for n,s in sorted((d.get("services") or {}).items()):
+              b=s.get("build")
+              if not b: continue
+              c=b.get("context") if isinstance(b,dict) else b
+              if c and os.path.realpath(c)==t: print(n)
+          ' "$ctx" 2>/dev/null || true)
+          case " $(echo $svcs) " in *" $primary "*) ;; *) svcs="$primary";; esac
+          svcs="$primary $(echo "$svcs" | tr ' ' '\n' | { grep -vx "$primary" || true; } | tr '\n' ' ')"
+          echo "building: $svcs"
+          log=/tmp/gh-deploy-$primary.log; rc=/tmp/gh-deploy-$primary.rc; rm -f "$rc"
+          nohup sh -c "docker compose up -d --build $svcs > $log 2>&1; echo \$? > $rc" >/dev/null 2>&1 &
+          for i in $(seq 1 360); do [ -f "$rc" ] && break; sleep 10; done
+          tail -20 "$log"
+          [ -f "$rc" ] || { echo "build still running after an hour"; exit 1; }
+          exit "$(cat "$rc")"
+          EOF
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 18); do
+            code=$(ssh pf9 "curl -s -m 6 -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/api/health" || true)
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 5
+          done
+          echo "inspectr did not answer 200 on port $PORT/api/health within 90s"
+          exit 1
