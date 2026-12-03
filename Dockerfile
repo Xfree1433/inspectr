@@ -8,8 +8,7 @@ COPY . .
 # are empty, which the app treats as "use the defaults". The test site passes
 # VITE_POSTHOG_HOST so test clicks never reach the real analytics project.
 ARG VITE_POSTHOG_HOST=
-ARG VITE_DEMO=
-ENV VITE_POSTHOG_HOST=$VITE_POSTHOG_HOST VITE_DEMO=$VITE_DEMO
+ENV VITE_POSTHOG_HOST=$VITE_POSTHOG_HOST
 RUN npm run build
 
 FROM node:24-alpine AS runner

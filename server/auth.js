@@ -235,6 +235,16 @@ export function setupAuthRoutes(app, db) {
     // A billing-locked org reads as signed out; the login page then explains why.
     if (isOrgLocked(db, session.org_id)) return res.json({ user: null });
 
+    // Restoring a demo session reports it the way /api/auth/demo does, so the
+    // demo banner survives a reload. With the demo switched off, a demo session
+    // reads as signed out (the middleware already refuses it).
+    if (session.user_email === DEMO_EMAIL) {
+      if (!demoEnabled()) return res.json({ user: null });
+      return res.json({
+        user: { id: session.user_id, name: session.user_name, email: session.user_email, role: 'viewer', orgId: session.org_id, demo: true },
+      });
+    }
+
     res.json({
       user: { id: session.user_id, name: session.user_name, email: session.user_email, role: session.user_role, orgId: session.org_id },
     });

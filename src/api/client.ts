@@ -41,6 +41,8 @@ export interface AuthUser {
   email: string;
   role: string;
   orgId: string;
+  /** True only for the shared public demo account (server/auth.js). */
+  demo?: boolean;
 }
 
 export const authApi = {

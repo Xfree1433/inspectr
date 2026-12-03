@@ -27,6 +27,7 @@ import './styles/components.css';
 
 function AppInner() {
   const { activeTab } = useApp();
+  const { user } = useAuth();
   const [showNewModal, setShowNewModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -44,7 +45,8 @@ function AppInner() {
   return (
     <>
       <ToastContainer />
-      {import.meta.env.VITE_DEMO && <DemoBanner />}
+      {/* Only in the shared public demo session — never for a customer's own account. */}
+      {user?.demo && <DemoBanner />}
       <Header onNewInspection={() => setShowNewModal(true)} onOpenProfile={() => setShowProfileModal(true)} onOpenSettings={() => setShowSettingsModal(true)} onOpenHelp={() => setShowHelpModal(true)} />
       <SearchBar />
       <StatsBar />
