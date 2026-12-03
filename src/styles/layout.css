@@ -311,7 +311,7 @@
 @media (min-width: 768px) {
   .logo-sub { display: inline; }
   .hdr-clock { display: block; }
-  .hdr { padding: 0 24px; }
+  .hdr { padding: var(--st) 24px 0; }
   :root, [data-theme="light"] { --sh: 94px; }
   [data-theme="dark"] { --sh: 94px; }
   .sc { min-width: 130px; padding: 14px 22px; }
