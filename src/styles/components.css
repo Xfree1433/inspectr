@@ -18,7 +18,9 @@
   left: 0;
   right: 0;
   box-sizing: border-box;
-  z-index: 999;
+  /* Above the header/bottom nav (400), below every overlay: modals 500,
+     camera 600, toasts 800, photo lightbox 9999. */
+  z-index: 450;
 }
 /* While the banner is shown, the space above the shell = safe area + banner. */
 :root.has-demo-banner {

@@ -310,6 +310,34 @@
 }
 .date-clear:hover { color: var(--text); }
 
+/* ══ PHONE HEADER ══ */
+/* The full header (logo, LIVE badge, four icon buttons, + NEW) needs ~530px;
+   phones have 375-430. Tighten it so every control, + NEW above all, stays on
+   screen. Desktop/tablet (>= 768px) is unchanged. */
+@media (max-width: 767px) {
+  .hdr { padding-left: 12px; padding-right: 12px; gap: 8px; }
+  .logo { font-size: 18px; letter-spacing: 1px; flex-shrink: 0; }
+  .hdr-r { gap: 6px; min-width: 0; }
+  .live-label { display: none; }
+  .profile-btn, .theme-toggle { width: 36px; height: 36px; }
+  .btn-new { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .btn-new svg { width: 13px; height: 13px; }
+  .btn-new-label { display: none; }
+  /* Offline: a compact icon pill takes the LIVE dot's place. */
+  .offline-pill { padding: 5px 8px; }
+  .offline-label { display: none; }
+  .offline-pill.show ~ .live-badge { display: none; }
+}
+/* Smallest phones (320-359px): still ~28px short, so drop the decorative LIVE
+   dot (the OFFLINE pill still appears when it matters) and tighten further. */
+@media (max-width: 359px) {
+  .live-badge { display: none; }
+  .hdr-r { gap: 4px; }
+  .profile-btn, .theme-toggle, .btn-new { width: 34px; height: 34px; }
+  .logo { font-size: 16px; letter-spacing: 0.5px; }
+  .offline-pill { padding: 5px 4px; }
+}
+
 /* ══ DESKTOP ══ */
 @media (min-width: 768px) {
   .logo-sub { display: inline; }

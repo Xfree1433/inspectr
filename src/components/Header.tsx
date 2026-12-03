@@ -20,14 +20,14 @@ export function Header({ onNewInspection, onOpenProfile, onOpenSettings, onOpenH
     <header className="hdr">
       <div className="logo">INSPECTR <span className="logo-sub">FIELD OPS</span></div>
       <div className="hdr-r">
-        <div className={`offline-pill${!isOnline ? ' show' : ''}`}>
+        <div className={`offline-pill${!isOnline ? ' show' : ''}`} title="Offline: no network connection">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0119 12.55M5 12.55a10.94 10.94 0 015.17-2.39M10.71 5.05A16 16 0 0122.56 9M1.42 9a15.91 15.91 0 014.7-2.88M8.53 16.11a6 6 0 016.95 0M12 20h.01"/>
           </svg>
-          OFFLINE
+          <span className="offline-label">OFFLINE</span>
         </div>
-        <div className="live-badge" style={{ opacity: isOnline ? 1 : 0.3 }}>
-          <div className="ldot" />LIVE
+        <div className="live-badge" style={{ opacity: isOnline ? 1 : 0.3 }} title={isOnline ? 'Live' : 'Offline'}>
+          <div className="ldot" /><span className="live-label">LIVE</span>
         </div>
         <div className="hdr-clock">{clock}</div>
         <button className="profile-btn" onClick={onOpenHelp} title="User guide & help">
@@ -57,12 +57,12 @@ export function Header({ onNewInspection, onOpenProfile, onOpenSettings, onOpenH
             </svg>
           )}
         </button>
-        <button className="btn-new" onClick={onNewInspection}>
+        <button className="btn-new" onClick={onNewInspection} aria-label="New inspection" title="New inspection">
           <svg width="11" height="11" viewBox="0 0 11 11">
             <line x1="5.5" y1="1" x2="5.5" y2="10" stroke="currentColor" strokeWidth="1.8"/>
             <line x1="1" y1="5.5" x2="10" y2="5.5" stroke="currentColor" strokeWidth="1.8"/>
           </svg>
-          NEW
+          <span className="btn-new-label">NEW</span>
         </button>
       </div>
     </header>

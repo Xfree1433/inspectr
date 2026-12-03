@@ -67,7 +67,7 @@ export function InspectionList() {
             <div className="empty-state-text">
               {filter !== 'all' || dateFrom || dateTo
                 ? 'No matching inspections. Try adjusting your filters or date range.'
-                : 'No inspections yet. Tap + NEW in the header to create your first field inspection.'}
+                : 'No inspections yet. Tap the green + button in the header to create your first field inspection.'}
             </div>
           </div>
         ) : (

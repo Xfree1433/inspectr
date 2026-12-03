@@ -19,14 +19,14 @@ const guide: HelpSection[] = [
       'INSPECTR is a field inspection management tool designed for tablets, phones, and PCs.',
       'Start by setting up your profile (tap the person icon in the top bar) so your name and company appear on reports.',
       'Then add your companies, sites, inspectors, and checklist templates via the Settings gear icon.',
-      'Once configured, tap the "+ NEW" button to create your first inspection.',
+      'Once configured, tap the green "+" button (labelled "+ NEW" on larger screens) to create your first inspection.',
     ],
   },
   {
     title: 'Creating an Inspection',
     icon: '📋',
     content: [
-      'Tap the "+ NEW" button in the top bar to open the New Inspection form.',
+      'Tap the green "+" button in the top bar ("+ NEW" on larger screens) to open the New Inspection form.',
       'Choose a checklist template — this determines which items the inspector will check.',
       'Search and select a site, or type a new site name directly.',
       'Optionally assign a client company to the inspection.',

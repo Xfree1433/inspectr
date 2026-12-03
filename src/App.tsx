@@ -126,6 +126,8 @@ function AuthGate() {
       setDemoLoading(true);
       demoLogin().then(() => {
         window.history.replaceState({}, '', '/');
+        // Without this the spinner outlives the sign-in: /demo showed "Loading..." forever.
+        setDemoLoading(false);
       }).catch(() => {
         setDemoLoading(false);
       });
