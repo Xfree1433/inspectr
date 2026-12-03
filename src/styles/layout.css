@@ -143,8 +143,11 @@
   top: calc(var(--hh) + var(--st) + var(--srch));
   left: 0; right: 0;
   z-index: 300;
-  min-height: var(--sh);
 }
+/* Placeholder while stats load. Not on the filled row: StatsBar.tsx sets --sh
+   from that row's measured height, and a min-height of var(--sh) there would
+   stop it ever shrinking (e.g. desktop → phone width). */
+.stats:empty { min-height: var(--sh); }
 .stats::-webkit-scrollbar { display: none; }
 .sc {
   flex-shrink: 0;
